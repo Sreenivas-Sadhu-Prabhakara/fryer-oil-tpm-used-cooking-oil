@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Fryer-oil TPM &amp; used-cooking-oil (RUCO) log · Open MSME</title>
+  <meta name="description" content="Log every fryer's TPM test reading against your confirmed frying-oil limit, see which fryers are untested, and build a used-cooking-oil disposal trail whose gaps are the finding. Free, offline, for frying kitchens in India.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Fryer-oil TPM &amp; used-cooking-oil (RUCO) log · Open MSME">
+  <meta property="og:description" content="TPM readings against your confirmed limit, untested fryers counted on their own, and a used-oil disposal trail that counts its own gaps.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">fryer oil &amp; UCO</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Food &amp; beverage · India</div>
+        <h1>Fryer-oil TPM &amp; used-cooking-oil log</h1>
+        <p class="lede">Record each fryer's oil, its TPM test readings and every used-oil pickup — so you can see which oil is past the limit, which fryers nobody has tested, and which spent oil left the kitchen with no receipt behind it.</p>
+        <div class="who">
+          <span class="pill">QSRs · snack &amp; namkeen fryers · sweet shops</span>
+          <span class="pill reg">FSSAI TPC limit · RUCO</span>
+          <span class="pill">Stays in this browser</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div id="blocker"></div>
+
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="tab-board" data-tab="board" aria-selected="true" aria-controls="panel-board">Fryer board</button>
+        <button type="button" role="tab" id="tab-record" data-tab="record" aria-selected="false" aria-controls="panel-record">Record an event</button>
+        <button type="button" role="tab" id="tab-trail" data-tab="trail" aria-selected="false" aria-controls="panel-trail">Disposal trail</button>
+        <button type="button" role="tab" id="tab-life" data-tab="life" aria-selected="false" aria-controls="panel-life">Oil life</button>
+        <button type="button" role="tab" id="tab-params" data-tab="params" aria-selected="false" aria-controls="panel-params">Parameters</button>
+        <button type="button" role="tab" id="tab-log" data-tab="log" aria-selected="false" aria-controls="panel-log">Log</button>
+      </div>
+
+      <!-- ---------------------------------------------------------------- board -->
+      <section class="panel" id="panel-board" role="tabpanel" aria-labelledby="tab-board">
+        <div class="counts" id="board-counts"></div>
+        <div id="board-rows"></div>
+        <div class="note">A fryer with no reading for the oil now in it is shown as <strong>UNKNOWN</strong>, never as compliant. Oil past the limit is not fit to fry in; an untested fryer has simply not been checked, which is not the same as being safe.</div>
+      </section>
+
+      <!-- ---------------------------------------------------------------- record -->
+      <section class="panel" id="panel-record" role="tabpanel" aria-labelledby="tab-record" hidden>
+        <section class="card">
+          <h2>Record an event</h2>
+          <p class="fine">Entries are append-only: there is no edit and no delete. To fix one, record a <strong>correction</strong> quoting the entry number — both stay in the log, and the later one is what the tool reads. The recording time below is this device's clock and is never taken from the form; the date you state for the event is a separate field.</p>
+          <div id="rec-error"></div>
+
+          <div class="field">
+            <label for="rec-kind">What happened</label>
+            <!-- Every <option> carries an explicit value: one with no value submits its own label
+                 text, and the label is not what the engine validates against. Selections built in
+                 JS go through opt() in app.js, which does the same, and every id is re-checked in
+                 oil.js validateEntry() rather than trusted from the form. -->
+            <select id="rec-kind">
+              <option value="reading">TPM test reading</option>
+              <option value="fill-fresh">Fresh oil filled (starts a new batch)</option>
+              <option value="fill-topup">Top-up into oil already in the fryer</option>
+              <option value="discard">Oil drained out of a fryer</option>
+              <option value="pickup">Used oil picked up by a collector</option>
+              <option value="fryer">Add or correct a fryer</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="rec-supersedes">Correction of entry # <span class="hint">leave blank for a new entry</span></label>
+            <div class="inp"><input type="number" id="rec-supersedes" min="1" step="1" inputmode="numeric" placeholder=""></div>
+          </div>
+
+          <div data-group="fryer" hidden>
+            <div class="row2">
+              <div class="field">
+                <label for="f-id">Fryer id <span class="hint">short, e.g. f1</span></label>
+                <div class="inp"><input type="text" id="f-id" maxlength="32" placeholder="f1"></div>
+              </div>
+              <div class="field">
+                <label for="f-label">Fryer name</label>
+                <div class="inp"><input type="text" id="f-label" maxlength="60" placeholder="Fryer 1 — samosa line"></div>
+              </div>
+            </div>
+            <div class="row3">
+              <div class="field">
+                <label for="f-location">Location <span class="hint">optional</span></label>
+                <div class="inp"><input type="text" id="f-location" maxlength="60"></div>
+              </div>
+              <div class="field">
+                <label for="f-cap">Oil capacity <span class="hint">optional</span></label>
+                <div class="inp"><input type="text" id="f-cap" inputmode="decimal" placeholder="18.000"></div>
+              </div>
+              <div class="field">
+                <label for="f-capunit">Capacity unit</label>
+                <select id="f-capunit"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-commissioned">Commissioned on <span class="hint">optional</span></label>
+              <div class="inp"><input type="date" id="f-commissioned"></div>
+            </div>
+            <p class="fine warn">Changing a fryer's details is itself an entry in this log, so a later change of commissioning date or capacity cannot quietly move an earlier reading's meaning.</p>
+          </div>
+
+          <div data-group="fill" hidden>
+            <div class="field">
+              <label for="fl-fryer">Fryer</label>
+              <select id="fl-fryer"></select>
+            </div>
+            <div class="row3">
+              <div class="field">
+                <label for="fl-qty">Quantity added</label>
+                <div class="inp"><input type="text" id="fl-qty" inputmode="decimal" placeholder="18.000"></div>
+              </div>
+              <div class="field">
+                <label for="fl-unit">Unit</label>
+                <select id="fl-unit"></select>
+              </div>
+              <div class="field">
+                <label for="fl-date">Date added</label>
+                <div class="inp"><input type="date" id="fl-date"></div>
+              </div>
+            </div>
+          </div>
+
+          <div data-group="reading" hidden>
+            <div class="field">
+              <label for="rd-fryer">Fryer</label>
+              <select id="rd-fryer"></select>
+            </div>
+            <div class="row3">
+              <div class="field">
+                <label for="rd-tpm">TPM / TPC reading</label>
+                <div class="inp has-suf"><input type="text" id="rd-tpm" inputmode="decimal" placeholder="18.50"><span class="suf">%</span></div>
+              </div>
+              <div class="field">
+                <label for="rd-method">How it was tested</label>
+                <select id="rd-method"></select>
+              </div>
+              <div class="field">
+                <label for="rd-at">Tested at</label>
+                <div class="inp"><input type="datetime-local" id="rd-at"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rd-by">Tested by <span class="hint">optional</span></label>
+              <div class="inp"><input type="text" id="rd-by" maxlength="60"></div>
+            </div>
+          </div>
+
+          <div data-group="discard" hidden>
+            <div class="field">
+              <label for="dc-fryer">Fryer</label>
+              <select id="dc-fryer"></select>
+            </div>
+            <div class="row3">
+              <div class="field">
+                <label for="dc-qty">Quantity drained</label>
+                <div class="inp"><input type="text" id="dc-qty" inputmode="decimal" placeholder="16.000"></div>
+              </div>
+              <div class="field">
+                <label for="dc-unit">Unit</label>
+                <select id="dc-unit"></select>
+              </div>
+              <div class="field">
+                <label for="dc-date">Date drained</label>
+                <div class="inp"><input type="date" id="dc-date"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="dc-reason">Why it was drained</label>
+              <select id="dc-reason"></select>
+            </div>
+            <p class="fine warn">Once oil is drained it becomes a lot waiting for a pickup record. Until a pickup is recorded against it, this tool counts it as a gap in your disposal trail.</p>
+          </div>
+
+          <div data-group="pickup" hidden>
+            <div class="field">
+              <label>Lots on this receipt</label>
+              <div id="pk-lots" class="fine">No drained lot is waiting for a pickup record.</div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="pk-name">Collector / aggregator name</label>
+                <div class="inp"><input type="text" id="pk-name" maxlength="80"></div>
+              </div>
+              <div class="field">
+                <label for="pk-reg">Their registration number <span class="hint">as written on their paperwork</span></label>
+                <div class="inp"><input type="text" id="pk-reg" maxlength="60"></div>
+              </div>
+            </div>
+            <div class="row3">
+              <div class="field">
+                <label for="pk-qty">Quantity picked up</label>
+                <div class="inp"><input type="text" id="pk-qty" inputmode="decimal"></div>
+              </div>
+              <div class="field">
+                <label for="pk-unit">Unit</label>
+                <select id="pk-unit"></select>
+              </div>
+              <div class="field">
+                <label for="pk-date">Pickup date</label>
+                <div class="inp"><input type="date" id="pk-date"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pk-receipt">Receipt / consignment number</label>
+              <div class="inp"><input type="text" id="pk-receipt" maxlength="60"></div>
+            </div>
+            <p class="fine warn" id="pk-disclaimer"></p>
+          </div>
+
+          <div class="field wide">
+            <label for="rec-note">Note <span class="hint">optional — kept with the entry</span></label>
+            <textarea id="rec-note" rows="2"></textarea>
+          </div>
+
+          <div class="btnrow">
+            <button class="btn primary" id="rec-save" type="button">Record entry</button>
+            <button class="btn ghost" id="rec-clear" type="button">Clear form</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ---------------------------------------------------------------- trail -->
+      <section class="panel" id="panel-trail" role="tabpanel" aria-labelledby="tab-trail" hidden>
+        <div id="trail-gaps"></div>
+        <div class="counts" id="trail-counts"></div>
+        <section class="card">
+          <h2>Lots of drained oil</h2>
+          <div class="scroll"><table class="tbl" id="trail-table"></table></div>
+          <div class="btnrow">
+            <button class="btn ghost" id="csv" type="button">Download trail (CSV)</button>
+            <button class="btn ghost" id="print" type="button">Print / Save PDF</button>
+          </div>
+          <p class="fine" id="trail-layout-note"></p>
+          <p class="fine" id="trail-aggregator-note"></p>
+        </section>
+      </section>
+
+      <!-- ---------------------------------------------------------------- oil life -->
+      <section class="panel" id="panel-life" role="tabpanel" aria-labelledby="tab-life" hidden>
+        <div id="life-body"></div>
+      </section>
+
+      <!-- ---------------------------------------------------------------- parameters -->
+      <section class="panel" id="panel-params" role="tabpanel" aria-labelledby="tab-params" hidden>
+        <section class="card">
+          <h2>Parameters</h2>
+          <p class="fine">This tool ships <strong>no figure</strong>. The frying-oil limit on Total Polar Compounds and the threshold that makes handover to a registered aggregator mandatory are real instruments, named below, but their numbers are not stated here from recall — an authoritative-looking wrong limit is worse than an empty field. Enter each figure from the instrument in force on your date, record where you read it, and confirm it. Until the two required parameters are confirmed, no fryer gets a verdict and every report is stamped DRAFT. Each change you record here is an entry in the same append-only log.</p>
+          <div id="params-body"></div>
+        </section>
+      </section>
+
+      <!-- ---------------------------------------------------------------- log -->
+      <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+        <section class="card">
+          <h2>The log</h2>
+          <p class="fine">Every entry ever recorded, newest first. Corrected entries stay here, marked, next to the entry that superseded them.</p>
+          <div id="log-body"></div>
+          <div class="btnrow">
+            <button class="btn ghost" id="backup" type="button">Download log (JSON backup)</button>
+            <label class="btn ghost" for="restore">Restore a backup</label>
+            <input type="file" id="restore" accept="application/json,.json" class="sr">
+          </div>
+          <p class="fine">A restore is refused unless the log here is empty, so a backup can never overwrite entries you have already recorded.</p>
+        </section>
+      </section>
+
+      <!-- ---------------------------------------------------------------- prose -->
+      <section class="prose">
+        <h2>How it works</h2>
+        <p>Three things are kept apart here, because running them together is how a frying kitchen gets a clean-looking record and a dirty fryer.</p>
+        <p><strong>The oil in the fryer now.</strong> A fresh fill opens a batch; top-ups go into the same batch; draining closes it. A TPM reading belongs to the batch that was in the fryer when it was taken, so a good reading from last week's oil never clears today's. If the current batch has no reading, the fryer is listed as <strong>UNKNOWN — never tested</strong> and counted in its own column. If the last reading is older than your confirmed test interval, it is <strong>UNKNOWN — test overdue</strong>. Both carry the same weight as a reading over the limit: the only thing that produces a “change the oil now” alert is an actual reading at or above the limit you confirmed, and the only thing that produces “within limit” is a reading below it that is still current.</p>
+        <p><strong>Where the spent oil went.</strong> Every drain creates a lot. A lot with no pickup record against it is a gap, and gaps lead the disposal trail with a count — a missing pickup record is the finding, not an empty row. The trail also flags a receipt with no number, a collector with no registration number recorded, a pickup dated before the drain, and oil that was drained in litres but receipted in kilograms (this tool does not convert between the two: that needs a density it does not hold). When the quantity on the receipt is less than the quantity drained, the shortfall is reported as unaccounted-for oil.</p>
+        <p><strong>What the tool knows versus what you assert.</strong> Each entry carries the time this device recorded it and, separately, the date you state the event happened. An entry cannot be dated forward of its recording time, nothing can be edited or deleted, and a correction is a new entry that supersedes an older one with both left visible. Fryer details and parameters are entries in the same log, so changing a limit or a commissioning date later leaves the same trace as recording a drain.</p>
+
+        <h2>The rules this tool points at</h2>
+        <p>The <strong>FSSAI limit on Total Polar Compounds in frying oil</strong>, made under the <strong>Food Safety and Standards Act, 2006</strong>, is the reason the readings matter: past that limit, oil is not fit to fry in. <strong>RUCO (Repurpose Used Cooking Oil)</strong> is FSSAI's used-cooking-oil collection initiative, under which food businesses above a stated size hand spent oil to registered UCO aggregators rather than letting it back into the food chain. This tool names both and <em>stores neither figure</em>: the limit, the size threshold, any rebate and your own test interval are parameters you enter, source and confirm.</p>
+
+        <details class="assumptions">
+          <summary>Scope, assumptions and what this tool cannot do</summary>
+          <p><strong>It cannot verify an aggregator.</strong> Recording a collector's name and registration number is not verification. This tool has no access to any register, makes no network calls, and never renders a collector as registered — every aggregator is shown and exported as “as stated, unverified”. Check the registration with your licensing authority or the aggregator's own certificate.</p>
+          <p><strong>It issues no determination.</strong> The verdicts are arithmetic against figures you entered and confirmed yourself. Nothing here makes anyone compliant, certified or eligible for a rebate, and no section number, form number, rate or penalty is stated anywhere in this tool.</p>
+          <p><strong>The CSV layout is this tool's own.</strong> No prescribed RUCO return, register or receipt format is reproduced: the author could not source one. The columns were chosen by this tool to make the trail auditable and are defined in a single file (<code>assets/rules.js</code>). Check them against whatever your licensing authority or aggregator actually asks for before you file or hand anything over.</p>
+          <p><strong>It is append-only in this tool, not tamper-evident.</strong> There is no edit or delete path in the interface, and totals are replayed from the entries rather than stored. But the log lives in this browser's local storage, which anyone with the machine can edit directly with developer tools. This tool computes no hash chain and makes no tamper-evidence claim. If you need a record that can be shown to be unaltered, print or export it regularly and keep the paper.</p>
+          <p><strong>It stays on this device.</strong> Data is held in this browser's local storage: it is not sent anywhere, and it does not sync. Another phone, another laptop or another browser on the same machine shows a different, empty log. Clearing site data erases it — take the JSON backup.</p>
+          <p><strong>Units are not interchangeable.</strong> Quantities are held as exact decimals to three places with the unit beside them. Litres and kilograms are never converted into each other; a mismatch between a drain and its receipt is reported, not reconciled.</p>
+        </details>
+
+        <div class="note">Not legal or food-safety advice. Confirm the current FSSAI frying-oil limit, your testing frequency and your RUCO obligations with your licensing authority or food-safety supervisor.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span>
+        <a href="https://sreenivas-sadhu-prabhakara.github.io/fssai-licence-tier-display-kit/">Licence tier &amp; display kit</a> ·
+        <a href="https://sreenivas-sadhu-prabhakara.github.io/fssai-annual-return-d1-d2-filer/">Annual return D1/D2</a> ·
+        <a href="https://sreenivas-sadhu-prabhakara.github.io/mithai-tray-date-festival-production/">Mithai tray dates</a> ·
+        <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/rules.js"></script>
+  <script src="assets/oil.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

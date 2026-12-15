@@ -1,0 +1,6 @@
+{
+  "name": "fryer-oil-tpm-used-cooking-oil",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}
